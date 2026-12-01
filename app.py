@@ -230,7 +230,48 @@ def get_weather():
 
 try:
 
-    weather = get_weather()
+    weather = @st.cache_data(ttl=1800)
+def get_weather():
+
+    params = {
+        "latitude": -33.95,
+        "longitude": 151.24,
+        "current": (
+            "temperature_2m,"
+            "relative_humidity_2m,"
+            "precipitation,"
+            "wind_speed_10m,"
+            "wind_gusts_10m"
+        ),
+        "timezone": "Australia/Sydney"
+    }
+
+    last_error = None
+
+    # Try twice if the weather service is slow
+    for attempt in range(2):
+
+        try:
+
+            response = requests.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params=params,
+                timeout=(10, 45)
+            )
+
+            response.raise_for_status()
+
+            return response.json()["current"]
+
+        except (requests.exceptions.RequestException,
+                KeyError,
+                ValueError) as error:
+
+            last_error = error
+
+    raise RuntimeError(
+        f"Weather unavailable after two attempts: {last_error}"
+    )
 
     a, b, c, d = st.columns(4)
 
