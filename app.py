@@ -214,7 +214,6 @@ def get_weather():
         "longitude": 151.24,
         "current": (
             "temperature_2m,"
-            "relative_humidity_2m,"
             "precipitation,"
             "wind_speed_10m,"
             "wind_gusts_10m"
