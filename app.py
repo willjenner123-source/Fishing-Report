@@ -233,7 +233,7 @@ def get_weather():
 
        try:
 
-    weather = get_weather()
+             weather = get_weather()
 
     st.subheader("Current conditions")
 
