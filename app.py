@@ -231,36 +231,54 @@ def get_weather():
 
     for attempt in range(3):
 
-        try:
+       try:
 
-            response = session.get(
-                url,
-                params=params,
-                timeout=(5, 60)
-            )
+    weather = get_weather()
 
-            response.raise_for_status()
+    st.subheader("Current conditions")
 
-            data = response.json()
+    # Check that weather data was received
+    if not isinstance(weather, dict):
+        raise ValueError("Weather data is not in the expected format.")
 
-            if "current" not in data:
-                raise ValueError(
-                    "Weather response did not contain current conditions."
-                )
+    temperature = weather.get("temperature_2m")
+    wind = weather.get("wind_speed_10m")
+    gusts = weather.get("wind_gusts_10m")
+    rain = weather.get("precipitation")
 
-            return data["current"]
+    a, b, c, d = st.columns(4)
 
-        except requests.exceptions.RequestException as error:
-
-            last_error = error
-
-        except (ValueError, KeyError) as error:
-
-            last_error = error
-
-    raise RuntimeError(
-        f"Weather service failed after 3 attempts: {last_error}"
+    a.metric(
+        "Temperature",
+        f"{temperature} °C" if temperature is not None else "Unavailable"
     )
+
+    b.metric(
+        "Wind",
+        f"{wind} km/h" if wind is not None else "Unavailable"
+    )
+
+    c.metric(
+        "Wind gusts",
+        f"{gusts} km/h" if gusts is not None else "Unavailable"
+    )
+
+    d.metric(
+        "Rain",
+        f"{rain} mm" if rain is not None else "Unavailable"
+    )
+
+    # Temporary diagnostic information
+    with st.expander("Weather data diagnostics"):
+
+        st.write("Data received from Open-Meteo:")
+        st.json(weather)
+
+except Exception as error:
+
+    st.warning(f"Weather unavailable: {error}")
+
+st.divider()
 
 # ==========================================
 # PHOTO STORAGE
