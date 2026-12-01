@@ -206,33 +206,6 @@ st.header("🌤️ Current weather")
 @st.cache_data(ttl=1800)
 def get_weather():
 
-    response = requests.get(
-        "https://api.open-meteo.com/v1/forecast",
-        params={
-            "latitude": -33.95,
-            "longitude": 151.24,
-            "current": (
-                "temperature_2m,"
-                "relative_humidity_2m,"
-                "precipitation,"
-                "wind_speed_10m,"
-                "wind_gusts_10m"
-            ),
-            "timezone": "Australia/Sydney"
-        },
-        timeout=20
-    )
-
-    response.raise_for_status()
-
-    return response.json()["current"]
-
-
-try:
-
-    weather = @st.cache_data(ttl=1800)
-def get_weather():
-
     params = {
         "latitude": -33.95,
         "longitude": 151.24,
@@ -248,7 +221,6 @@ def get_weather():
 
     last_error = None
 
-    # Try twice if the weather service is slow
     for attempt in range(2):
 
         try:
@@ -263,15 +235,22 @@ def get_weather():
 
             return response.json()["current"]
 
-        except (requests.exceptions.RequestException,
-                KeyError,
-                ValueError) as error:
+        except (
+            requests.exceptions.RequestException,
+            KeyError,
+            ValueError
+        ) as error:
 
             last_error = error
 
     raise RuntimeError(
         f"Weather unavailable after two attempts: {last_error}"
     )
+
+
+try:
+
+    weather = get_weather()
 
     a, b, c, d = st.columns(4)
 
@@ -293,11 +272,6 @@ def get_weather():
     d.metric(
         "Rain",
         f"{weather['precipitation']} mm"
-    )
-
-    st.caption(
-        "Weather currently uses the original Chifley-area "
-        "coordinates. Location-specific weather is a future upgrade."
     )
 
 except Exception as error:
