@@ -196,12 +196,12 @@ c.metric(
 st.divider()
 
 
+
 # ==========================================
 # WEATHER
 # ==========================================
 
 st.header("🌤️ Current weather")
-
 
 
 @st.cache_data(ttl=900)
@@ -214,6 +214,7 @@ def get_weather():
         "longitude": 151.24,
         "current": (
             "temperature_2m,"
+            "relative_humidity_2m,"
             "precipitation,"
             "wind_speed_10m,"
             "wind_gusts_10m"
@@ -221,25 +222,28 @@ def get_weather():
         "timezone": "Australia/Sydney"
     }
 
-    session = requests.Session()
+    response = requests.get(
+        url,
+        params=params,
+        timeout=(5, 60)
+    )
 
-    session.headers.update({
-        "User-Agent": "FishingAssistant/1.0"
-    })
+    response.raise_for_status()
 
-    last_error = None
+    data = response.json()
 
-    for attempt in range(3):
+    if "current" not in data:
+        raise ValueError("Weather data missing from API response.")
 
-       try:
+    return data["current"]
 
-             weather = get_weather()
 
-    st.subheader("Current conditions")
+try:
 
-    # Check that weather data was received
+    weather = get_weather()
+
     if not isinstance(weather, dict):
-        raise ValueError("Weather data is not in the expected format.")
+        raise ValueError("Unexpected weather data format.")
 
     temperature = weather.get("temperature_2m")
     wind = weather.get("wind_speed_10m")
@@ -268,15 +272,13 @@ def get_weather():
         f"{rain} mm" if rain is not None else "Unavailable"
     )
 
-    # Temporary diagnostic information
     with st.expander("Weather data diagnostics"):
-
-        st.write("Data received from Open-Meteo:")
         st.json(weather)
 
 except Exception as error:
 
     st.warning(f"Weather unavailable: {error}")
+
 
 st.divider()
 
