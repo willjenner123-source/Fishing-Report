@@ -225,7 +225,7 @@ def get_weather():
     response = requests.get(
         url,
         params=params,
-        timeout=(5, 60)
+        timeout=(30, 60)
     )
 
     response.raise_for_status()
