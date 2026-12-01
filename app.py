@@ -203,8 +203,11 @@ st.divider()
 st.header("🌤️ Current weather")
 
 
-@st.cache_data(ttl=1800)
+
+@st.cache_data(ttl=900)
 def get_weather():
+
+    url = "https://api.open-meteo.com/v1/forecast"
 
     params = {
         "latitude": -33.95,
@@ -219,67 +222,46 @@ def get_weather():
         "timezone": "Australia/Sydney"
     }
 
+    session = requests.Session()
+
+    session.headers.update({
+        "User-Agent": "FishingAssistant/1.0"
+    })
+
     last_error = None
 
-    for attempt in range(2):
+    for attempt in range(3):
 
         try:
 
-            response = requests.get(
-                "https://api.open-meteo.com/v1/forecast",
+            response = session.get(
+                url,
                 params=params,
-                timeout=(10, 45)
+                timeout=(5, 60)
             )
 
             response.raise_for_status()
 
-            return response.json()["current"]
+            data = response.json()
 
-        except (
-            requests.exceptions.RequestException,
-            KeyError,
-            ValueError
-        ) as error:
+            if "current" not in data:
+                raise ValueError(
+                    "Weather response did not contain current conditions."
+                )
+
+            return data["current"]
+
+        except requests.exceptions.RequestException as error:
+
+            last_error = error
+
+        except (ValueError, KeyError) as error:
 
             last_error = error
 
     raise RuntimeError(
-        f"Weather unavailable after two attempts: {last_error}"
+        f"Weather service failed after 3 attempts: {last_error}"
     )
-
-
-try:
-
-    weather = get_weather()
-
-    a, b, c, d = st.columns(4)
-
-    a.metric(
-        "Temperature",
-        f"{weather['temperature_2m']} °C"
-    )
-
-    b.metric(
-        "Wind",
-        f"{weather['wind_speed_10m']} km/h"
-    )
-
-    c.metric(
-        "Wind gusts",
-        f"{weather['wind_gusts_10m']} km/h"
-    )
-
-    d.metric(
-        "Rain",
-        f"{weather['precipitation']} mm"
-    )
-
-except Exception as error:
-
-    st.warning(f"Weather unavailable: {error}")
-
-
-st.divider()
 
 # ==========================================
 # PHOTO STORAGE
